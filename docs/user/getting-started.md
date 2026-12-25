@@ -26,7 +26,7 @@ sudo netctl link set eth0 state up
 sudo netctl apply config/network-config.example.yaml
 ```
 
-`apply` reads YAML or TOML, backs up the prior state automatically, and supports diff/restore — see [Configuration](configuration.md) for the file format.
+`apply` reads YAML or TOML and sets link state, MTU and addresses. It does not take a backup, so run `netctl backup create <name>` first if you want one — see [Configuration](configuration.md) for the file format.
 
 ## Troubleshooting
 
