@@ -7,8 +7,6 @@
 [![License: Zyvor Production](https://img.shields.io/badge/license-Zyvor%20Production%201.0-blue.svg)](LICENSE)
 [![Rust](https://img.shields.io/badge/rust-1.75%2B-orange.svg)](https://www.rust-lang.org)
 
-[![Book a demo](https://img.shields.io/badge/Book_a_demo-0071e3?style=for-the-badge)](https://zyvor.dev/schedule?utm_source=github&utm_medium=netctl&utm_campaign=readme_hero)
-[![30-day PoC](https://img.shields.io/badge/30--day_PoC-000000?style=for-the-badge)](https://zyvor.dev/poc?utm_source=github&utm_medium=netctl&utm_campaign=readme_hero)
 [![Quickstart](https://img.shields.io/badge/Quickstart_with_cargo-40c8e0?style=for-the-badge)](#quickstart)
 
 ![netctl — async network configuration for Linux](docs/social/netctl-hero-dark.jpg)
@@ -153,7 +151,6 @@ Enterprise covers SLAs and the full stack with [netevd](https://github.com/zyvor
 netctl is source-available, maintained by **Susant Sahani** · [Zyvor AI Labs](https://zyvor.dev/?utm_source=github&utm_medium=netctl&utm_campaign=readme_footer)
 
 - **Enterprise / production:** [zyvor.dev/contact](https://zyvor.dev/contact?utm_source=github&utm_medium=netctl&utm_campaign=readme_footer) · [sales@zyvor.dev](mailto:sales@zyvor.dev)
-- **Demo and PoC:** [Book a demo](https://zyvor.dev/schedule?utm_source=github&utm_medium=netctl&utm_campaign=readme_footer) · [30-day PoC](https://zyvor.dev/poc?utm_source=github&utm_medium=netctl&utm_campaign=readme_footer)
 - **Issues:** [GitHub Issues](https://github.com/zyvorai/netctl/issues)
 
 ---
@@ -200,8 +197,6 @@ netctl is source-available under the **[Zyvor Production Licence v2.0](LICENSE)*
 
 ### Make every host network change reviewable
 
-[![Book a demo](https://img.shields.io/badge/Book_a_demo-0071e3?style=for-the-badge)](https://zyvor.dev/schedule?utm_source=github&utm_medium=netctl&utm_campaign=readme_footer)
-[![30-day PoC](https://img.shields.io/badge/Start_a_30--day_PoC-000000?style=for-the-badge)](https://zyvor.dev/poc?utm_source=github&utm_medium=netctl&utm_campaign=readme_footer)
 [![Pricing](https://img.shields.io/badge/Pricing-1d1d1f?style=for-the-badge)](https://zyvor.dev/pricing?utm_source=github&utm_medium=netctl&utm_campaign=readme_footer)
 [![Contact sales](https://img.shields.io/badge/Contact_sales-40c8e0?style=for-the-badge)](mailto:sales@zyvor.dev?subject=netctl)
 [![Star on GitHub](https://img.shields.io/github/stars/zyvorai/netctl?style=for-the-badge&logo=github&label=Star&color=2997ff)](https://github.com/zyvorai/netctl)
