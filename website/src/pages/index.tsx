@@ -119,8 +119,8 @@ function EnterpriseCTA() {
             Need fleet-scale, SLA-backed support?
           </Heading>
           <p className={styles.enterpriseCopy}>
-            netctl is under the Zyvor Production Licence; running it requires a
-            commercial license. Zyvor Enterprise operates it at
+            netctl is under the Zyvor Production Licence; running it beyond the free grants of the Free Use
+            Addendum requires a commercial license. Zyvor Enterprise operates it at
             fleet scale, alongside netevd and cloud-netconfig, with
             professional services and SLA-backed support.
           </p>
