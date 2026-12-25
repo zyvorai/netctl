@@ -12,7 +12,7 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Get version
         id: ver
@@ -48,7 +48,7 @@ jobs:
             sha256sum "${pkg}.tar.gz" > "${pkg}.tar.gz.sha256"
           done
 
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           name: v${{ steps.ver.outputs.version }}
           body_path: release_notes.md
