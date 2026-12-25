@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Day-2 link, address, route, doctor, and apply jobs.
+Day-2 link, address, doctor, and apply jobs.
 
 ## How to get there
 

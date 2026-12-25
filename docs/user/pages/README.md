@@ -20,7 +20,7 @@ Every route is also listed in the [complete page index](../PAGE_INDEX.md).
 
 | Page | What it covers |
 |------|----------------|
-| [Workflows](operations/workflows.md) | Day-2 link, address, route, doctor, and apply jobs. |
+| [Workflows](operations/workflows.md) | Day-2 link, address, doctor, and apply jobs. |
 
 ## Setup
 

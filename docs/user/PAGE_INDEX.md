@@ -2,7 +2,7 @@
 
 Every primary navigable dashboard route.
 
-_Generated: 2026-08-29 · 4 routes_
+_Generated: 2026-12-25 · 4 routes_
 
 Regenerate: `node scripts/user-docs/generate-page-index.mjs`
 
@@ -22,7 +22,7 @@ Regenerate: `node scripts/user-docs/generate-page-index.mjs`
 
 | Page | Route | Purpose | Guide |
 |------|-------|---------|-------|
-| Workflows | `workflows` | Day-2 link, address, route, doctor, and apply jobs. | [Open](pages/operations/workflows.md) |
+| Workflows | `workflows` | Day-2 link, address, doctor, and apply jobs. | [Open](pages/operations/workflows.md) |
 
 ## Admin
 

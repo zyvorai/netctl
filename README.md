@@ -13,7 +13,7 @@
 
 </div>
 
-![How netctl fits together: one CLI over a core manager, with netlink and systemd D-Bus clients underneath](docs/ux/readme-how-it-works.jpg)
+![How netctl fits together: one CLI over a core manager, with a netlink client underneath](docs/ux/readme-how-it-works.jpg)
 
 ## Quickstart
 
@@ -47,20 +47,42 @@ sudo netctl addr add eth0 192.168.1.100/24
 
 | Feature | What it does |
 |---|---|
-| **Links and addresses** | `show`, `link set` (state, MTU) and `addr add` over netlink. |
-| **Declarative apply** | `apply` a YAML or TOML file of interface state, MTU and addresses, with `--dry-run`; `validate` checks a file first. |
-| **Profiles and backups** | `profile`, `backup`, `diff` and `export` to save, compare and restore link settings. |
+| **Links and addresses** | `show` (with addresses), `link set` (state, MTU) and `addr add` over netlink. |
+| **Declarative apply** | `apply` a YAML or TOML file of interface state, MTU and addresses, with `--dry-run`; `validate` checks a file first. The current state is saved before anything changes. |
+| **Profiles, backups and history** | `profile`, `backup` and `history rollback` restore link state, MTU and static addresses; `diff` and `export` compare and save them. |
 | **Diagnostics** | `doctor`, and `test` for connectivity, DNS and ping. |
 | **Watching** | `tui`, `watch` and `stats`. |
 | **Scripting** | JSON output from `show` and `stats`, and shell completions. |
 
+## Undo and restore
+
+`apply`, `history rollback`, `backup restore` and `profile load` save the interfaces they are about to change as a history entry, and change nothing if it cannot be written.
+
+```bash
+sudo netctl apply network.yaml
+sudo netctl history list
+sudo netctl history rollback <id> --dry-run
+sudo netctl history rollback <id>
+```
+
+- `apply` adds addresses and does not remove any. It checks the whole file first and stops at the first change that fails.
+- A rollback, restore or profile load makes link state, MTU and static addresses match the saved state, so it **removes** static addresses added since. It adds before it removes, and carries on past failures without taking anything more from an interface that failed.
+- A command that does not finish exits non-zero, lists what was done, what failed and what still differs, and prints the rollback command.
+- `rollback` and `backup restore` ask first (`--yes` skips it); `profile load` asks when it would remove an address or bring a link down. All three take `--dry-run`.
+
+History is kept in `$HOME/.config/netctl/history`, so run the rollback as the same user, with the same `sudo` setup, as the change.
+
 ## Limits today
 
-- `apply` adds addresses and does not remove any. It takes no backup: run `netctl backup create <name>` first.
-- `backup restore` and `profile load` bring back link state and MTU, not addresses.
-- `history rollback` does not reapply the saved state yet, so do not rely on it to undo a change.
+- **Routes are not saved or restored.** Removing an address or bringing a link down drops the routes through it, and a rollback does not bring them back. Keep console access when changing the interface you are connected through.
+- Nothing reverts by itself: if a change cuts you off, someone has to run the rollback on the host.
+- Dynamic (DHCP, SLAAC) and link-local addresses are left alone, and are not restored.
+- A restored address gets default attributes: no peer, label, scope or flags.
+- Backups and profiles made by netctl 1.1.1 or earlier contain no addresses. Loading one restores link state and MTU, and removes no address.
+- `link set` and `addr add` do not record history.
+- Changes are made to the running system and do not persist across a reboot.
 - There are no commands for routes, DNS settings or the hostname.
-- Setting a MAC address with `link set` is not implemented.
+- Setting a MAC address is not implemented.
 
 ## Documentation
 

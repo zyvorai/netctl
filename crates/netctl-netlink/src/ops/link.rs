@@ -1,7 +1,7 @@
 // Copyright 2026 Zyvor AI Labs · https://zyvor.dev
 // SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
-use crate::NetlinkHandle;
+use crate::{AddressOps, NetlinkHandle};
 use async_trait::async_trait;
 use netctl_types::{Error, LinkInfo, LinkState, MacAddress, Result};
 use tracing::{debug, info, instrument};
@@ -92,8 +92,20 @@ impl LinkOps for NetlinkHandle {
                 state,
                 mtu,
                 mac_address: mac,
-                addresses: Vec::new(), // Will be populated if needed
+                addresses: Vec::new(),
+                dynamic_addresses: Vec::new(),
             });
+        }
+
+        // A failed address dump is an error: a link listed without its
+        // addresses would be saved as having none.
+        for entry in self.list_addresses().await? {
+            if let Some(link) = result.iter_mut().find(|l| l.index == entry.index) {
+                link.addresses.push(entry.network);
+                if !entry.permanent {
+                    link.dynamic_addresses.push(entry.network);
+                }
+            }
         }
 
         Ok(result)
@@ -102,60 +114,14 @@ impl LinkOps for NetlinkHandle {
     #[instrument(skip(self), fields(name = %name))]
     async fn get_link_info(&self, name: &str) -> Result<LinkInfo> {
         info!(name = %name, "getting link info");
-        use futures::TryStreamExt;
-        use netlink_packet_route::link::LinkAttribute;
-        use netlink_packet_route::link::LinkFlag;
-
-        let mut links = self
-            .handle()
-            .link()
-            .get()
-            .match_name(name.to_string())
-            .execute();
-
-        if let Some(link) = links
-            .try_next()
-            .await
-            .map_err(|e| Error::netlink(format!("{}", e)))?
-        {
-            let index = link.header.index;
-            let mut link_name = String::new();
-            let mut mtu = 0;
-            let mut mac = None;
-
-            for attr in link.attributes.iter() {
-                match attr {
-                    LinkAttribute::IfName(n) => link_name = n.clone(),
-                    LinkAttribute::Mtu(m) => mtu = *m,
-                    LinkAttribute::Address(addr) if addr.len() == 6 => {
-                        let mut octets = [0u8; 6];
-                        octets.copy_from_slice(&addr[0..6]);
-                        mac = Some(MacAddress::new(octets));
-                    }
-                    _ => {}
-                }
-            }
-
-            // Check if UP flag is set
-            let state = if link.header.flags.contains(&LinkFlag::Up) {
-                LinkState::Up
-            } else {
-                LinkState::Down
-            };
-
-            Ok(LinkInfo {
-                index,
-                name: link_name,
-                state,
-                mtu,
-                mac_address: mac,
-                addresses: Vec::new(), // TODO: Query addresses
-            })
-        } else {
-            Err(Error::InterfaceNotFound {
+        let index = self.get_link_by_name(name).await?;
+        self.list_links()
+            .await?
+            .into_iter()
+            .find(|l| l.index == index)
+            .ok_or_else(|| Error::InterfaceNotFound {
                 name: name.to_string(),
             })
-        }
     }
 
     #[instrument(skip(self))]

@@ -9,7 +9,7 @@ What it is for, Enterprise options and the related projects.
 | When this happens… | netctl gives you… |
 |---|---|
 | Every host change is a string of `ip` commands nobody can review | **`netctl apply`** a YAML or TOML file, with `--dry-run` first and `validate` offline |
-| A change goes wrong and nobody remembers the previous state | Named **`netctl backup`** create / restore / export (restore brings back link state and MTU, not addresses) |
+| A change goes wrong and nobody remembers the previous state | **`netctl history rollback`** after `apply`, and named **`netctl backup`** create / restore / export, for link state, MTU and static addresses (not routes) |
 | You switch between known-good setups (lab, bench, maintenance) | **`netctl profile`** save, load, list and show, and `diff` a profile against `current` |
 | "Is it the network or the host?" takes an hour | **`netctl doctor`** diagnostics and **`netctl test`** for connectivity, DNS and ping |
 | Scripts scrape human-readable output | **`--json`** on `show`, JSON `stats`, and `export` to YAML, TOML or JSON |
@@ -40,7 +40,7 @@ Enterprise covers SLAs and the full stack with [netevd](https://github.com/zyvor
 
 | Product | Role next to netctl |
 |---|---|
-| **netctl** | Network configuration CLI for Linux: netlink plus systemd over D-Bus |
+| **netctl** | Network configuration CLI for Linux: links and addresses over netlink |
 | **[netevd](https://github.com/zyvorai/zyvor-netevd)** | Pairs with netctl: turns netlink and opt-in eBPF events into hook scripts, policy routing, a REST API and metrics |
 | **[cloud-netconfig](https://github.com/zyvorai/zyvor-cloud-netconfig)** | Pairs with netctl on cloud VMs: secondary IPs and policy routing from cloud metadata |
 | **[Netra](https://github.com/zyvorai/zyvor-netra)** | Next to netctl: eBPF network observability and emergency network control for Linux and Kubernetes |

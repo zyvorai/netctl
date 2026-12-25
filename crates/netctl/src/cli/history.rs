@@ -1,12 +1,13 @@
 // Copyright 2026 Zyvor AI Labs · https://zyvor.dev
 // SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
+use super::change::{carry_out, confirm, history_dir as get_history_dir, print_plan};
 use clap::{Args, Subcommand};
 use colored::Colorize;
 use miette::{IntoDiagnostic, Result};
-use serde::{Deserialize, Serialize};
+use netctl_change::{plan, HistoryEntry, HistoryStore, Network, OnError, Target};
+use netctl_core::NetworkManager;
 use std::fs;
-use std::path::PathBuf;
 
 #[derive(Args)]
 pub struct HistoryCommand {
@@ -50,6 +51,10 @@ pub struct RollbackArgs {
     /// Don't prompt for confirmation
     #[arg(short, long)]
     yes: bool,
+
+    /// Show what would change without changing anything
+    #[arg(long, short = 'n')]
+    dry_run: bool,
 }
 
 #[derive(Args)]
@@ -57,15 +62,6 @@ pub struct ClearArgs {
     /// Don't prompt for confirmation
     #[arg(short, long)]
     yes: bool,
-}
-
-#[derive(Debug, Serialize, Deserialize)]
-pub struct HistoryEntry {
-    pub id: String,
-    pub timestamp: String,
-    pub operation: String,
-    pub description: String,
-    pub state: String, // JSON-serialized network state
 }
 
 impl HistoryCommand {
@@ -156,36 +152,44 @@ impl RollbackArgs {
         println!("  Operation: {}", entry.operation);
         println!();
 
-        if !self.yes {
-            use inquire::Confirm;
-            let confirmed = Confirm::new("Are you sure you want to rollback?")
-                .with_default(false)
-                .prompt()
-                .into_diagnostic()?;
+        let recorded = entry.addresses_recorded();
+        if !recorded {
+            println!(
+                "{} This entry is from an older netctl and records no addresses; \
+                 only link state and MTU are restored.",
+                "⚠".yellow()
+            );
+        }
+        let targets: Vec<Target> = entry
+            .links()?
+            .iter()
+            .map(|l| Target::restore(l, recorded))
+            .collect();
 
-            if !confirmed {
-                println!("{}", "Rollback cancelled".yellow());
-                return Ok(());
-            }
+        let mgr = NetworkManager::new().await?;
+        let current = mgr.links().await?;
+        let plan = plan(&current, &targets);
+        print_plan(&plan);
+
+        if self.dry_run {
+            return Ok(());
+        }
+        if !plan.steps.is_empty() && !self.yes && !confirm("Are you sure you want to rollback?")? {
+            println!("{}", "Rollback cancelled".yellow());
+            return Ok(());
         }
 
-        // Save current state before rollback
-        save_history_snapshot("rollback", &format!("Rollback to {}", entry.id)).await?;
-
-        // Parse and apply the saved state
-        // Note: This is a simplified implementation
-        // In production, you would parse the state JSON and apply it
-        println!("{} Current state saved", "✓".green());
-        println!(
-            "{} Configuration rolled back to {}",
-            "✓".green(),
-            entry.id.green()
-        );
-        println!();
-        println!(
-            "{}",
-            "Note: Rollback completed. Review changes with 'netctl show'".yellow()
-        );
+        carry_out(
+            &mgr,
+            &current,
+            &plan,
+            &targets,
+            OnError::Continue,
+            "rollback",
+            &format!("Before rollback to {}", entry.id),
+        )
+        .await?;
+        println!("{} Rolled back to {}", "✓".green(), entry.id.green());
 
         Ok(())
     }
@@ -219,11 +223,6 @@ impl ClearArgs {
     }
 }
 
-fn get_history_dir() -> Result<PathBuf> {
-    let home = std::env::var("HOME").into_diagnostic()?;
-    Ok(PathBuf::from(home).join(".config/netctl/history"))
-}
-
 fn load_all_history() -> Result<Vec<HistoryEntry>> {
     let history_dir = get_history_dir()?;
 
@@ -250,42 +249,5 @@ fn load_all_history() -> Result<Vec<HistoryEntry>> {
 }
 
 fn load_history_entry(id: &str) -> Result<HistoryEntry> {
-    let history_dir = get_history_dir()?;
-    let path = history_dir.join(format!("{}.json", super::validate_name(id)?));
-
-    if !path.exists() {
-        return Err(miette::miette!("History entry '{}' not found", id));
-    }
-
-    let content = fs::read_to_string(&path).into_diagnostic()?;
-    let entry: HistoryEntry = serde_json::from_str(&content).into_diagnostic()?;
-
-    Ok(entry)
-}
-
-pub async fn save_history_snapshot(operation: &str, description: &str) -> Result<String> {
-    use netctl_core::NetworkManager;
-
-    let history_dir = get_history_dir()?;
-    fs::create_dir_all(&history_dir).into_diagnostic()?;
-
-    let mgr = NetworkManager::new().await?;
-    let links = mgr.list_links().await?;
-
-    let timestamp = chrono::Utc::now();
-    let id = timestamp.format("%Y%m%d_%H%M%S").to_string();
-
-    let entry = HistoryEntry {
-        id: id.clone(),
-        timestamp: timestamp.to_rfc3339(),
-        operation: operation.to_string(),
-        description: description.to_string(),
-        state: serde_json::to_string_pretty(&links).into_diagnostic()?,
-    };
-
-    let path = history_dir.join(format!("{}.json", id));
-    let json = serde_json::to_string_pretty(&entry).into_diagnostic()?;
-    fs::write(&path, json).into_diagnostic()?;
-
-    Ok(id)
+    Ok(HistoryStore::new(get_history_dir()?).load(super::validate_name(id)?)?)
 }

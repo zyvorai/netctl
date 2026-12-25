@@ -1111,6 +1111,7 @@ dependencies = [
  "futures",
  "inquire",
  "miette",
+ "netctl-change",
  "netctl-core",
  "netctl-types",
  "ratatui",
@@ -1120,6 +1121,18 @@ dependencies = [
  "tokio",
  "toml",
  "tracing",
+]
+
+[[package]]
+name = "netctl-change"
+version = "1.1.1"
+dependencies = [
+ "async-trait",
+ "chrono",
+ "netctl-types",
+ "serde",
+ "serde_json",
+ "tokio",
 ]
 
 [[package]]
@@ -1139,6 +1152,7 @@ name = "netctl-core"
 version = "1.1.1"
 dependencies = [
  "async-trait",
+ "netctl-change",
  "netctl-config",
  "netctl-dbus",
  "netctl-netlink",

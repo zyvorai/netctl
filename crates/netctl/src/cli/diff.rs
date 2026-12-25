@@ -43,11 +43,15 @@ impl DiffArgs {
             Ok(links
                 .into_iter()
                 .map(|link| InterfaceState {
+                    addresses: netctl_change::LinkSnapshot::from(&link)
+                        .addresses
+                        .iter()
+                        .map(ToString::to_string)
+                        .collect(),
                     name: link.name,
                     state: format!("{:?}", link.state),
                     mtu: link.mtu,
                     mac: link.mac_address.map(|m| m.to_string()),
-                    addresses: link.addresses.iter().map(|a| a.to_string()).collect(),
                 })
                 .collect())
         } else {

@@ -14,15 +14,15 @@ type FeatureItem = {
 
 const FeatureList: FeatureItem[] = [
   {
-    title: 'Link, address, route management',
+    title: 'Link and address management',
     description:
-      'Direct netlink operations for interfaces, addresses, and routes — no shelling out to ip or parsing its text output.',
+      'Direct netlink operations for interfaces and addresses — no shelling out to ip or parsing its text output.',
     to: 'https://github.com/zyvorai/netctl#features',
   },
   {
-    title: 'DNS and hostname, over D-Bus',
+    title: 'Rollback',
     description:
-      'Talks directly to systemd-resolved and systemd-hostnamed over D-Bus for DNS and hostname management, alongside systemd-networkd integration.',
+      'apply saves the current state first, and history rollback restores link state, MTU and static addresses. Routes are not covered.',
     to: 'https://github.com/zyvorai/netctl#features',
   },
   {

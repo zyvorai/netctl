@@ -15,9 +15,8 @@ netctl is an async Linux network CLI for links and addresses, with declarative Y
 
 ## Prerequisites
 
-- A Linux host with `sudo`/root access — link, address, and route changes require privileges.
+- A Linux host with `sudo`/root access — link and address changes require privileges.
 - netctl built and installed: clone [github.com/zyvorai/netctl](https://github.com/zyvorai/netctl) and follow the build/install steps in the upstream README (source of truth for release artifacts and packaging).
-- systemd-networkd and systemd-resolved present if you want netctl's integration with them; Netlink is used directly for links/addresses/routes either way.
 
 ## 1. Check current state
 
@@ -37,12 +36,12 @@ sudo netctl link set eth0 state up
 sudo netctl apply config/network-config.example.yaml
 ```
 
-`apply` reads YAML or TOML and sets link state, MTU and addresses. It does not take a backup, so run `netctl backup create <name>` first if you want one — see [Configuration](configuration.md) for the file format.
+`apply` reads YAML or TOML and sets link state, MTU and addresses. It saves the current state first and prints the command that undoes the change (`netctl history rollback <id>`) — see [Configuration](configuration.md) for the file format and what a rollback does not cover.
 
 ## Troubleshooting
 
-- **`apply`/`link`/`addr` commands fail with a permission error** — rerun with `sudo`; netctl needs root to touch links, addresses, and routes.
-- **Changes don't take effect on a systemd-networkd host** — confirm `systemd-networkd`/`systemd-resolved` are active; netctl integrates with them rather than replacing them.
+- **`apply`/`link`/`addr` commands fail with a permission error** — rerun with `sudo`; netctl needs root to change links and addresses.
+- **Changes are lost or overwritten** — netctl changes the running system only; check for a network service or DHCP client managing the same interface.
 
 ## Next steps
 

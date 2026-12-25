@@ -7,6 +7,7 @@ members = [
     "crates/netctl-dbus",
     "crates/netctl-config",
     "crates/netctl-types",
+    "crates/netctl-change",
 ]
 
 [workspace.package]
@@ -24,6 +25,7 @@ netctl-netlink = { path = "crates/netctl-netlink" }
 netctl-dbus = { path = "crates/netctl-dbus" }
 netctl-config = { path = "crates/netctl-config" }
 netctl-core = { path = "crates/netctl-core" }
+netctl-change = { path = "crates/netctl-change" }
 
 # Async runtime
 tokio = { version = "1.35", features = ["full"] }

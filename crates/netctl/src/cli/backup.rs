@@ -1,9 +1,11 @@
 // Copyright 2026 Zyvor AI Labs · https://zyvor.dev
 // SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
+use super::change::{carry_out, confirm, print_plan};
 use clap::{Args, Subcommand};
 use colored::Colorize;
 use miette::{IntoDiagnostic, Result};
+use netctl_change::{plan, LinkSnapshot, Network, OnError, Target};
 use netctl_core::NetworkManager;
 use serde::{Deserialize, Serialize};
 use std::fs;
@@ -51,6 +53,10 @@ pub struct RestoreArgs {
     /// Don't prompt for confirmation
     #[arg(short, long)]
     yes: bool,
+
+    /// Show what would change without changing anything
+    #[arg(long, short = 'n')]
+    dry_run: bool,
 }
 
 #[derive(Args)]
@@ -74,6 +80,9 @@ struct Backup {
     name: String,
     description: Option<String>,
     created_at: String,
+    /// False in files written by netctl 1.1.1 and earlier.
+    #[serde(default)]
+    addresses_recorded: bool,
     interfaces: Vec<InterfaceBackup>,
 }
 
@@ -85,6 +94,42 @@ struct InterfaceBackup {
     mtu: u32,
     mac_address: Option<String>,
     addresses: Vec<String>,
+    #[serde(default)]
+    dynamic_addresses: Vec<String>,
+}
+
+impl From<&LinkSnapshot> for InterfaceBackup {
+    fn from(link: &LinkSnapshot) -> Self {
+        Self {
+            name: link.name.clone(),
+            index: 0,
+            state: if link.up { "Up" } else { "Down" }.to_string(),
+            mtu: link.mtu,
+            mac_address: link.mac.clone(),
+            addresses: link.addresses.iter().map(ToString::to_string).collect(),
+            dynamic_addresses: link.unmanaged.iter().map(ToString::to_string).collect(),
+        }
+    }
+}
+
+impl Backup {
+    fn targets(&self) -> Result<Vec<Target>> {
+        self.interfaces
+            .iter()
+            .map(|i| {
+                let saved = LinkSnapshot::from_saved(
+                    &i.name,
+                    &i.state,
+                    i.mtu,
+                    i.mac_address.as_deref(),
+                    &i.addresses,
+                    &i.dynamic_addresses,
+                )
+                .map_err(|e| miette::miette!("{}: {e}. Nothing was changed", i.name))?;
+                Ok(Target::restore(&saved, self.addresses_recorded))
+            })
+            .collect()
+    }
 }
 
 impl BackupCommand {
@@ -104,24 +149,13 @@ impl CreateArgs {
         println!("{}", "Creating network backup...".cyan().bold());
 
         let mgr = NetworkManager::new().await?;
-        let links = mgr.list_links().await?;
-
-        let interfaces: Vec<InterfaceBackup> = links
-            .into_iter()
-            .map(|link| InterfaceBackup {
-                name: link.name,
-                index: link.index,
-                state: format!("{:?}", link.state),
-                mtu: link.mtu,
-                mac_address: link.mac_address.map(|m| m.to_string()),
-                addresses: link.addresses.iter().map(|a| a.to_string()).collect(),
-            })
-            .collect();
+        let interfaces = current_interfaces(&mgr).await?;
 
         let backup = Backup {
             name: self.name.clone(),
             description: self.description,
             created_at: chrono::Utc::now().to_rfc3339(),
+            addresses_recorded: true,
             interfaces,
         };
 
@@ -160,87 +194,65 @@ impl RestoreArgs {
         println!("Interfaces: {}", backup.interfaces.len());
         println!();
 
-        if !self.yes {
-            use inquire::Confirm;
-            let confirmed = Confirm::new("Restore this backup?")
-                .with_default(false)
-                .prompt()
-                .into_diagnostic()?;
-
-            if !confirmed {
-                println!("{}", "Restore cancelled".yellow());
-                return Ok(());
-            }
+        if !backup.addresses_recorded {
+            println!(
+                "{} This backup records no complete address list: listed addresses are \
+                 added, none are removed.",
+                "⚠".yellow()
+            );
         }
-
-        // Create a backup of current state before restoring
-        let timestamp = chrono::Utc::now().format("%Y%m%d_%H%M%S");
-        let auto_backup_name = format!("auto_before_restore_{}", timestamp);
-
-        println!("Creating automatic backup of current state...");
+        let targets = backup.targets()?;
         let mgr = NetworkManager::new().await?;
-        let current_links = mgr.list_links().await?;
-
-        let auto_backup = Backup {
-            name: auto_backup_name.clone(),
-            description: Some(format!(
-                "Automatic backup before restoring '{}'",
-                backup.name
-            )),
-            created_at: chrono::Utc::now().to_rfc3339(),
-            interfaces: current_links
-                .into_iter()
-                .map(|link| InterfaceBackup {
-                    name: link.name,
-                    index: link.index,
-                    state: format!("{:?}", link.state),
-                    mtu: link.mtu,
-                    mac_address: link.mac_address.map(|m| m.to_string()),
-                    addresses: link.addresses.iter().map(|a| a.to_string()).collect(),
-                })
-                .collect(),
-        };
-
-        let backup_dir = get_backup_dir()?;
-        let auto_backup_path = backup_dir.join(format!("{}.json", auto_backup_name));
-        let json = serde_json::to_string_pretty(&auto_backup).into_diagnostic()?;
-        fs::write(&auto_backup_path, json).into_diagnostic()?;
-
-        println!(
-            "{} Current state backed up as '{}'",
-            "✓".green(),
-            auto_backup_name.cyan()
-        );
+        let current = mgr.links().await?;
+        let plan = plan(&current, &targets);
+        print_plan(&plan);
         println!();
 
-        // Apply backup configuration
-        println!("Restoring configuration...");
-        for iface in &backup.interfaces {
-            println!("  {} {}", "→".blue(), iface.name);
-
-            // Set MTU
-            mgr.set_mtu(&iface.name, iface.mtu).await?;
-
-            // Set state
-            match iface.state.as_str() {
-                "Up" => {
-                    mgr.set_link_up(&iface.name).await?;
-                }
-                "Down" => {
-                    mgr.set_link_down(&iface.name).await?;
-                }
-                _ => {}
-            }
-
-            // Note: Address restoration would require address deletion support
+        if self.dry_run {
+            return Ok(());
+        }
+        if !self.yes && !confirm("Restore this backup?")? {
+            println!("{}", "Restore cancelled".yellow());
+            return Ok(());
         }
 
-        println!();
+        if !plan.steps.is_empty() {
+            // Keep a named backup of the current state as well as the
+            // history entry.
+            let timestamp = chrono::Utc::now().format("%Y%m%d_%H%M%S");
+            let auto_backup_name = format!("auto_before_restore_{}", timestamp);
+            let auto_backup = Backup {
+                name: auto_backup_name.clone(),
+                description: Some(format!(
+                    "Automatic backup before restoring '{}'",
+                    backup.name
+                )),
+                created_at: chrono::Utc::now().to_rfc3339(),
+                addresses_recorded: true,
+                interfaces: current.iter().map(Into::into).collect(),
+            };
+
+            let auto_backup_path = get_backup_dir()?.join(format!("{}.json", auto_backup_name));
+            let json = serde_json::to_string_pretty(&auto_backup).into_diagnostic()?;
+            fs::write(&auto_backup_path, json).into_diagnostic()?;
+            println!(
+                "{} Current state backed up as '{}'",
+                "✓".green(),
+                auto_backup_name.cyan()
+            );
+        }
+
+        carry_out(
+            &mgr,
+            &current,
+            &plan,
+            &targets,
+            OnError::Continue,
+            "restore",
+            &format!("Before restore of backup '{}'", backup.name),
+        )
+        .await?;
         println!("{} Backup restored successfully", "✓".green().bold());
-        println!(
-            "{}",
-            "Note: Address restoration requires manual configuration".yellow()
-        );
 
         Ok(())
     }
@@ -278,6 +290,18 @@ impl ExportArgs {
 
         Ok(())
     }
+}
+
+async fn current_interfaces(mgr: &NetworkManager) -> Result<Vec<InterfaceBackup>> {
+    Ok(mgr
+        .list_links()
+        .await?
+        .iter()
+        .map(|link| InterfaceBackup {
+            index: link.index,
+            ..InterfaceBackup::from(&LinkSnapshot::from(link))
+        })
+        .collect())
 }
 
 async fn list_backups() -> Result<()> {

@@ -45,20 +45,20 @@ h1 em { font-style:normal; color:var(--signal); }
 <div class="wrap">
   <div class="top"><img src="zyvor-mark.svg" alt=""><b>Zyvor</b><span>&middot;</span><span>netctl</span><span class="r">Linux network CLI</span></div>
   <h1>Network config <em>like systemctl</em>.</h1>
-  <p class="sub">Manage Linux networking with a familiar CLI: netlink for links and routes, D-Bus for resolved and hostnamed, profiles with backup, restore and diff.</p>
+  <p class="sub">Manage Linux networking with a familiar CLI: netlink for links and addresses, declarative apply with rollback, profiles, backup, restore and diff.</p>
   <div class="flow">
     <div class="step k"><span class="lane">SHOW</span><span class="n">1</span>
-      <h3>Inspect state</h3><p>Links, addresses, routes, DNS and hostname — human or JSON output.</p></div>
+      <h3>Inspect state</h3><p>Links and addresses — human or JSON output.</p></div>
     <div class="step a"><span class="lane">DECLARE</span><span class="n">2</span>
       <h3>Profiles</h3><p>YAML/TOML network profiles with dry-run previews before apply.</p></div>
     <div class="step c"><span class="lane">APPLY</span><span class="n">3</span>
-      <h3>Reconcile</h3><p>Declarative apply integrates with systemd-networkd and resolved.</p></div>
+      <h3>Reconcile</h3><p>Declarative apply saves the current state, then changes links and addresses.</p></div>
     <div class="step o"><span class="lane">GUARD</span><span class="n">4</span>
       <h3>Doctor</h3><p>Diagnostics catch misconfiguration before it becomes an outage.</p></div>
     <div class="step o2"><span class="lane">OPERATE</span><span class="n">5</span>
-      <h3>Day-two</h3><p>Watch mode, shell completions, TUI and backup/restore for rollbacks.</p></div>
+      <h3>Day-two</h3><p>Watch mode, shell completions, TUI and history rollback.</p></div>
   </div>
-  <div class="attr"><span class="tag">APPLY</span><span>eth0 up · 192.168.1.100/24 · default via 192.168.1.1</span><span class="why">Illustrative</span></div>
+  <div class="attr"><span class="tag">APPLY</span><span>eth0 up · 192.168.1.100/24</span><span class="why">Illustrative</span></div>
   <div class="chips">
     <span class="chip">Rust workspace</span>
     <span class="chip">CAP_NET_ADMIN</span>

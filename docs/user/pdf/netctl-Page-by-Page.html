@@ -24,7 +24,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <section class="cover"><div class="kicker">ZyvorAI Labs · User Documentation</div>
 <h1>net<span>ctl</span></h1>
 <div class="sub">Page-by-Page Product Manual</div>
-<div class="badge">2026-08-29</div>
+<div class="badge">2026-12-25</div>
 <div class="foot">zyvor.dev · Confidential — for licensed users</div></section>
 <main><h2>Page-by-page guides</h2>
 <p>Each guide follows: Purpose → When to use it → How to get there → What you can do → Related pages.</p>
@@ -65,7 +65,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 </thead>
 <tbody><tr>
 <td><a href="operations/workflows.md">Workflows</a></td>
-<td>Day-2 link, address, route, doctor, and apply jobs.</td>
+<td>Day-2 link, address, doctor, and apply jobs.</td>
 </tr>
 </tbody></table>
 <h3>Setup</h3>
@@ -141,12 +141,11 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <li>Section: <strong>Onboarding → Getting Started</strong></li>
 </ul>
 <h3>Guide</h3>
-<p>netctl is an async Linux network CLI for links, addresses, routes, DNS, and hostname — plus declarative YAML/TOML <code>apply</code> with dry-run and <code>doctor</code> diagnostics. This page gets you from a fresh checkout to your first applied config.</p>
+<p>netctl is an async Linux network CLI for links and addresses, with declarative YAML/TOML <code>apply</code> with dry-run and <code>doctor</code> diagnostics. This page gets you from a fresh checkout to your first applied config.</p>
 <h3>Prerequisites</h3>
 <ul>
-<li>A Linux host with <code>sudo</code>/root access — link, address, and route changes require privileges.</li>
+<li>A Linux host with <code>sudo</code>/root access — link and address changes require privileges.</li>
 <li>netctl built and installed: clone <a href="https://github.com/zyvorai/netctl">github.com/zyvorai/netctl</a> and follow the build/install steps in the upstream README (source of truth for release artifacts and packaging).</li>
-<li>systemd-networkd and systemd-resolved present if you want netctl&#39;s integration with them; Netlink is used directly for links/addresses/routes either way.</li>
 </ul>
 <h3>1. Check current state</h3>
 <pre><code class="language-bash">sudo netctl show
@@ -157,11 +156,11 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <h3>3. Apply a declarative config</h3>
 <pre><code class="language-bash">sudo netctl apply config/network-config.example.yaml
 </code></pre>
-<p><code>apply</code> reads YAML or TOML, backs up the prior state automatically, and supports diff/restore — see <a href="configuration.md">Configuration</a> for the file format.</p>
+<p><code>apply</code> reads YAML or TOML and sets link state, MTU and addresses. It saves the current state first and prints the command that undoes the change (<code>netctl history rollback &lt;id&gt;</code>) — see <a href="configuration.md">Configuration</a> for the file format and what a rollback does not cover.</p>
 <h3>Troubleshooting</h3>
 <ul>
-<li><strong><code>apply</code>/<code>link</code>/<code>addr</code> commands fail with a permission error</strong> — rerun with <code>sudo</code>; netctl needs root to touch links, addresses, and routes.</li>
-<li><strong>Changes don&#39;t take effect on a systemd-networkd host</strong> — confirm <code>systemd-networkd</code>/<code>systemd-resolved</code> are active; netctl integrates with them rather than replacing them.</li>
+<li><strong><code>apply</code>/<code>link</code>/<code>addr</code> commands fail with a permission error</strong> — rerun with <code>sudo</code>; netctl needs root to change links and addresses.</li>
+<li><strong>Changes are lost or overwritten</strong> — netctl changes the running system only; check for a network service or DHCP client managing the same interface.</li>
 </ul>
 <h3>Next steps</h3>
 <ul>
@@ -185,7 +184,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <hr>
 <h2>Workflows</h2>
 <h3>Purpose</h3>
-<p>Day-2 link, address, route, doctor, and apply jobs.</p>
+<p>Day-2 link, address, doctor, and apply jobs.</p>
 <h3>How to get there</h3>
 <ul>
 <li>Topic id: <code>workflows</code></li>
@@ -236,23 +235,28 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <li>Section: <strong>Setup → Configuration</strong></li>
 </ul>
 <h3>Guide</h3>
-<p>netctl&#39;s config surface is the file you pass to <code>apply</code> — a YAML or TOML description of links, addresses, routes, DNS, and hostname — plus the systemd-networkd/resolved state it integrates with on the host.</p>
+<p>netctl&#39;s config surface is the file you pass to <code>apply</code> — a YAML or TOML list of interfaces, each with a state, an MTU and addresses.</p>
 <h3>Config file format</h3>
 <pre><code class="language-bash">sudo netctl apply config/network-config.example.yaml
 </code></pre>
-<p>The example file in the repo (<code>config/network-config.example.yaml</code>) is the starting point — copy and edit it for your host&#39;s links, addresses, routes, DNS, and hostname. TOML is also accepted.</p>
+<p>The example file in the repo (<code>config/network-config.example.yaml</code>) is the starting point — copy and edit it for your host&#39;s interfaces. TOML is also accepted.</p>
 <h3>Safety around <code>apply</code></h3>
 <ul>
-<li><code>apply</code> supports a dry-run mode so you can preview the diff before it touches the running network state.</li>
-<li>Every apply is backed up automatically, so you can restore or diff against the previous configuration if a change goes wrong.</li>
+<li><code>apply --dry-run</code> lists the changes without making them.</li>
+<li>The whole file is checked first. An invalid value or a missing interface means nothing is changed.</li>
+<li>Before changing anything, <code>apply</code> saves the affected interfaces as a history entry. <code>netctl history rollback &lt;id&gt;</code> puts their link state, MTU and static addresses back.</li>
+<li><code>apply</code> adds addresses and does not remove any. It stops at the first change that fails, reports what was and was not done, and exits non-zero.</li>
+<li>Routes are not saved or restored, and nothing reverts by itself. Keep console access when changing the interface you are connected through.</li>
 <li>Run <code>netctl doctor</code> to check the current state for problems before or after applying.</li>
 </ul>
+<h3>Backups and profiles</h3>
+<p><code>netctl backup restore &lt;name&gt;</code> and <code>netctl profile load &lt;name&gt;</code> make the saved interfaces match the file, including removing static addresses added since it was saved. Use <code>--dry-run</code> to see the changes first. Dynamic and link-local addresses are left alone. Files made by netctl 1.1.1 or earlier contain no addresses, so loading one restores link state and MTU only.</p>
 <h3>Watching and scripting</h3>
 <p>netctl supports JSON output and a watch mode, plus shell completions — useful for wiring <code>netctl show</code>/<code>netctl apply</code> into GitOps or config-management pipelines instead of hand-running commands.</p>
 <h3>Troubleshooting</h3>
 <ul>
-<li><strong><code>apply</code> reports a conflict with systemd-networkd</strong> — netctl integrates with systemd-networkd/resolved rather than owning the link exclusively; check for a competing <code>.network</code> file.</li>
-<li><strong>Unsure what a config change will do</strong> — use the dry-run preview first, and keep the automatic backup so you can restore if the applied state isn&#39;t what you expected.</li>
+<li><strong>A change is undone later</strong> — netctl changes the running system only. A network service or DHCP client that manages the same interface can overwrite it, and nothing persists across a reboot.</li>
+<li><strong>Unsure what a config change will do</strong> — use the dry-run preview first.</li>
 </ul>
 <h3>Next steps</h3>
 <ul>
@@ -276,7 +280,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <hr>
 <h2>netctl — Complete page index</h2>
 <p>Every primary navigable dashboard route.</p>
-<p><em>Generated: 2026-08-29 · 4 routes</em></p>
+<p><em>Generated: 2026-12-25 · 4 routes</em></p>
 <p>Regenerate: <code>node scripts/user-docs/generate-page-index.mjs</code></p>
 <h3>Onboarding</h3>
 <table>
@@ -325,7 +329,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <tbody><tr>
 <td>Workflows</td>
 <td><code>workflows</code></td>
-<td>Day-2 link, address, route, doctor, and apply jobs.</td>
+<td>Day-2 link, address, doctor, and apply jobs.</td>
 <td><a href="pages/operations/workflows.md">Open</a></td>
 </tr>
 </tbody></table>

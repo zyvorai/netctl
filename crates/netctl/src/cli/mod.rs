@@ -4,6 +4,7 @@
 pub mod address;
 pub mod apply;
 pub mod backup;
+pub mod change;
 pub mod completion;
 pub mod diff;
 pub mod doctor;

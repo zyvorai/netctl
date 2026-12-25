@@ -9,6 +9,7 @@ description = "Core logic for netctl"
 
 [dependencies]
 netctl-types.workspace = true
+netctl-change.workspace = true
 netctl-netlink.workspace = true
 netctl-dbus.workspace = true
 netctl-config.workspace = true
