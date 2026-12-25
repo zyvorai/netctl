@@ -1,6 +1,6 @@
 # Getting started
 
-netctl is an async Linux network CLI for links, addresses, routes, DNS, and hostname — plus declarative YAML/TOML `apply` with dry-run and `doctor` diagnostics. This page gets you from a fresh checkout to your first applied config.
+netctl is an async Linux network CLI for links and addresses, with declarative YAML/TOML `apply` with dry-run and `doctor` diagnostics. This page gets you from a fresh checkout to your first applied config.
 
 ## Prerequisites
 
