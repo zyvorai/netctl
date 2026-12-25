@@ -1,56 +1,23 @@
 <div align="center">
 
-# netctl
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/social/netctl-banner-dark.png">
+  <img src="docs/social/netctl-banner-light.png" width="840" alt="netctl: network configuration for Linux, one CLI. Links and addresses over netlink, written in Rust.">
+</picture>
 
 [![CI](https://github.com/zyvorai/netctl/actions/workflows/ci.yml/badge.svg)](https://github.com/zyvorai/netctl/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/zyvorai/netctl)](https://github.com/zyvorai/netctl/releases)
-[![License: Zyvor Production](https://img.shields.io/badge/license-Zyvor%20Production%201.0-blue.svg)](LICENSE)
-[![Rust](https://img.shields.io/badge/rust-1.75%2B-orange.svg)](https://www.rust-lang.org)
+[![Release](https://img.shields.io/github/v/release/zyvorai/netctl?label=release&color=0071e3)](https://github.com/zyvorai/netctl/releases)
+[![License: Zyvor Production Licence v2.0](https://img.shields.io/badge/license-Zyvor_Production_Licence_v2.0-0071e3)](LICENSE)
 
-[![Quickstart](https://img.shields.io/badge/Quickstart_with_cargo-40c8e0?style=for-the-badge)](#quickstart)
-
-![netctl — async network configuration for Linux](docs/social/netctl-hero-dark.jpg)
-
-### Configure Linux networks like systemctl.
-
-**A network configuration CLI for Linux with a `systemctl`-style interface.** Links and addresses over **netlink**; **systemd-networkd**, **systemd-resolved** and **systemd-hostnamed** over D-Bus; declarative YAML/TOML apply with dry-run, profiles, history rollback, backups and `doctor` diagnostics.
-
-**Rust, async-first** · **17 subcommands** · **Declarative YAML/TOML apply** · **History and rollback** · **TUI dashboard**
-
-📖 **[User docs](docs/user/README.md)** — installation, declarative apply, and troubleshooting.
+[Quickstart](#quickstart) &nbsp;·&nbsp; [Install](docs/install.md) &nbsp;·&nbsp; [User docs](docs/user/README.md) &nbsp;·&nbsp; [Documentation](#documentation)
 
 </div>
 
----
-
-## Why netctl
-
-| When this happens… | netctl gives you… |
-|---|---|
-| Every host change is a string of `ip` commands nobody can review | **`netctl apply`** a YAML or TOML file, with `--dry-run` first and `validate` offline |
-| A change goes wrong and nobody remembers the previous state | **`netctl history`** with rollback to an entry, plus named `backup` create / restore / export |
-| You switch between known-good setups (lab, bench, maintenance) | **`netctl profile`** save, load, list and show, and `diff` a profile against `current` |
-| "Is it the network or the host?" takes an hour | **`netctl doctor`** diagnostics and **`netctl test`** for connectivity, DNS and ping |
-| Scripts scrape human-readable output | **`--json`** on `show`, JSON `stats`, and `export` to YAML, TOML or JSON |
-| You want to watch interfaces while you work | **`netctl tui`** dashboard and **`netctl watch`** with a refresh interval |
-
-![Capabilities at a glance: Configure, Declare, Recover, Observe](docs/ux/readme-capabilities.jpg)
-
----
-
-## How it fits together
-
-![One CLI with netlink and systemd underneath: netctl, netctl-core, netctl-netlink and netctl-dbus](docs/ux/readme-how-it-works.jpg)
-
-### Architecture
-
-Workspace crates: `netctl` (CLI), `netctl-core`, `netctl-netlink`, `netctl-dbus`, `netctl-config`, `netctl-types`.
-
----
+![How netctl fits together: one CLI over a core manager, with netlink and systemd D-Bus clients underneath](docs/ux/readme-how-it-works.jpg)
 
 ## Quickstart
 
-Requires Rust 1.75+ to build, and root or `CAP_NET_ADMIN` to change the network.
+Needs Linux and a current stable Rust toolchain. Changing the network needs root or `CAP_NET_ADMIN`.
 
 ```bash
 git clone https://github.com/zyvorai/netctl.git
@@ -59,122 +26,53 @@ cargo build --release
 sudo cp target/release/netctl /usr/local/bin/
 ```
 
+Look first, and preview a declarative file before applying it:
+
 ```bash
-sudo netctl show
+netctl show --json
+netctl validate config/network-config.example.yaml
+sudo netctl apply --dry-run config/network-config.example.yaml
+```
+
+Then make changes, using your own interface names and addresses:
+
+```bash
 sudo netctl link set eth0 state up
 sudo netctl addr add eth0 192.168.1.100/24
-netctl show --json
 ```
 
-Declarative apply:
+<a id="installation"></a>Release tarballs and static builds: [docs/install.md](docs/install.md).
 
-```bash
-sudo netctl apply config/network-config.example.yaml
-```
+## What you get
 
-## Features
-
-- Link, address, route, DNS, and hostname management
-- Declarative YAML/TOML apply, profiles, backup/restore, diff, and `doctor` diagnostics
-- JSON output, watch mode, TUI, shell completions, and dry-run previews
-
-## Installation
-
-```bash
-git clone https://github.com/zyvorai/netctl.git
-cd netctl
-cargo build --release
-sudo cp target/release/netctl /usr/local/bin/
-```
-
-Pre-built binaries: [GitHub Releases](https://github.com/zyvorai/netctl/releases).
-
-Docker:
-
-```bash
-docker build -t netctl:latest .
-docker run --rm netctl:latest --help
-```
-
-Static musl build:
-
-```bash
-cargo install cross
-cross build --release --target x86_64-unknown-linux-musl
-```
-
-## Configuration samples
-
-| File | Description |
-|------|-------------|
-| [config/network-config.example.yaml](config/network-config.example.yaml) | YAML network profile |
-| [config/network-config.example.toml](config/network-config.example.toml) | TOML network profile |
-
-## Development
-
-```bash
-cargo test --workspace
-cargo fmt --all -- --check
-cargo clippy --workspace -- -D warnings
-```
-
-## Troubleshooting
-
-- Network changes require root or `CAP_NET_ADMIN`.
-- D-Bus features need `systemd-networkd`, `systemd-resolved`, and `systemd-hostnamed` running.
-- Debian/Ubuntu build deps: `sudo apt install libdbus-1-dev pkg-config`
-
-## Contributing
-
-Issues and PRs: [github.com/zyvorai/netctl](https://github.com/zyvorai/netctl/issues).
-
-## Enterprise
-
-| | Enterprise ([zyvor.dev](https://zyvor.dev/?utm_source=github&utm_medium=netctl&utm_campaign=readme_edition)) |
+| Feature | What it does |
 |---|---|
-| **Support** | SLA, [sales@zyvor.dev](mailto:sales@zyvor.dev), professional services |
-| **Scope** | CLI and declarative apply, Supported rollouts with netevd and cloud-netconfig |
-| **Platform** | Full Zyvor networking and migration stack |
-| **Features** | Link/address/route/DNS/hostname management, declarative YAML/TOML apply, `doctor` diagnostics, TUI, shell completions; Same feature set, operated at fleet scale with SLA-backed support |
+| **Links and addresses** | `show`, `link set` (state, MTU) and `addr add` over netlink. |
+| **Declarative apply** | `apply` a YAML or TOML file of interface state, MTU and addresses, with `--dry-run`; `validate` checks a file first. |
+| **Profiles and backups** | `profile`, `backup`, `diff` and `export` to save, compare and restore link settings. |
+| **Diagnostics** | `doctor`, and `test` for connectivity, DNS and ping. |
+| **Watching** | `tui`, `watch` and `stats`. |
+| **Scripting** | JSON output from `show` and `stats`, and shell completions. |
 
-| | |
+## Limits today
+
+- `apply` adds addresses and does not remove any. It takes no backup: run `netctl backup create <name>` first.
+- `backup restore` and `profile load` bring back link state and MTU, not addresses.
+- `history rollback` does not reapply the saved state yet, so do not rely on it to undo a change.
+- There are no commands for routes, DNS settings or the hostname.
+- Setting a MAC address with `link set` is not implemented.
+
+## Documentation
+
+| Topic | Pages |
 |---|---|
-| **Demo** | [zyvor.dev/demo](https://zyvor.dev/demo?utm_source=github&utm_medium=netctl&utm_campaign=readme_edition) |
-| **ROI** | [zyvor.dev/roi](https://zyvor.dev/roi?utm_source=github&utm_medium=netctl&utm_campaign=readme_edition) |
-| **Pricing** | [zyvor.dev/pricing](https://zyvor.dev/pricing?utm_source=github&utm_medium=netctl&utm_campaign=readme_edition) |
-| **Contact** | [zyvor.dev/contact](https://zyvor.dev/contact?utm_source=github&utm_medium=netctl&utm_campaign=readme_edition) · [sales@zyvor.dev](mailto:sales@zyvor.dev) |
-
-Enterprise covers SLAs and the full stack with [netevd](https://github.com/zyvorai/zyvor-netevd) and [cloud-netconfig](https://github.com/zyvorai/zyvor-cloud-netconfig) → contact Zyvor (not GitHub Issues). Details: [docs/enterprise.md](docs/enterprise.md).
-
-## Support the project
+| Start | [Getting started](docs/user/getting-started.md) · [Install](docs/install.md) |
+| Use | [Configuration](docs/user/configuration.md) · [YAML sample](config/network-config.example.yaml) · [TOML sample](config/network-config.example.toml) |
+| Project | [Overview](docs/overview.md) · [Enterprise](docs/enterprise.md) · [Issues](https://github.com/zyvorai/netctl/issues) |
 
 netctl is source-available, maintained by **Susant Sahani** · [Zyvor AI Labs](https://zyvor.dev/?utm_source=github&utm_medium=netctl&utm_campaign=readme_footer)
 
-- **Enterprise / production:** [zyvor.dev/contact](https://zyvor.dev/contact?utm_source=github&utm_medium=netctl&utm_campaign=readme_footer) · [sales@zyvor.dev](mailto:sales@zyvor.dev)
-- **Issues:** [GitHub Issues](https://github.com/zyvorai/netctl/issues)
-
----
-
-## Maturity
-
-netctl is at version **1.1.1** (workspace `Cargo.toml`), with pre-built binaries on [GitHub Releases](https://github.com/zyvorai/netctl/releases). Supported fleet rollouts are an Enterprise engagement ([docs/enterprise.md](docs/enterprise.md)).
-
----
-
-## Part of the Zyvor stack
-
-| Product | Role next to netctl |
-|---|---|
-| **netctl** | Network configuration CLI for Linux: netlink plus systemd over D-Bus |
-| **[netevd](https://github.com/zyvorai/zyvor-netevd)** | Pairs with netctl: turns netlink and opt-in eBPF events into hook scripts, policy routing, a REST API and metrics |
-| **[cloud-netconfig](https://github.com/zyvorai/zyvor-cloud-netconfig)** | Pairs with netctl on cloud VMs: secondary IPs and policy routing from cloud metadata |
-| **[Netra](https://github.com/zyvorai/zyvor-netra)** | Next to netctl: eBPF network observability and emergency network control for Linux and Kubernetes |
-
-Enterprise rollouts cover netctl together with netevd and cloud-netconfig. All projects: [zyvorai](https://github.com/zyvorai).
-
-→ [zyvor.dev](https://zyvor.dev)
-
----
+<a id="maturity"></a>
 
 ## Donate
 
@@ -190,15 +88,3 @@ netctl is source-available under the **[Zyvor Production Licence v2.0](LICENSE)*
 - **Price:** INR 999 per host per year incl. 18% GST in India; US$10 per host per year excl. tax elsewhere. Buy: [zyvor.dev/buy](https://zyvor.dev/buy). Orders of USD 5,000 or more and quotes are invoiced in USD through Skydo.
 
 **Zyvor Enterprise** adds what production teams ask for: supported releases, deployment and upgrade guidance, priority incident triage, a named technical contact and 24x7 critical intake. Plans and terms: [docs/SUBSCRIPTION-MODEL.md](docs/SUBSCRIPTION-MODEL.md) · [Pricing](https://zyvor.dev/pricing?utm_source=github&utm_medium=netctl&utm_campaign=readme_license) · [sales@zyvor.dev](mailto:sales@zyvor.dev).
-
----
-
-<div align="center">
-
-### Make every host network change reviewable
-
-[![Pricing](https://img.shields.io/badge/Pricing-1d1d1f?style=for-the-badge)](https://zyvor.dev/pricing?utm_source=github&utm_medium=netctl&utm_campaign=readme_footer)
-[![Contact sales](https://img.shields.io/badge/Contact_sales-40c8e0?style=for-the-badge)](mailto:sales@zyvor.dev?subject=netctl)
-[![Star on GitHub](https://img.shields.io/github/stars/zyvorai/netctl?style=for-the-badge&logo=github&label=Star&color=2997ff)](https://github.com/zyvorai/netctl)
-
-</div>
