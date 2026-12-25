@@ -11,7 +11,7 @@ Install netctl and apply your first network config.
 
 ## Guide
 
-netctl is an async Linux network CLI for links, addresses, routes, DNS, and hostname — plus declarative YAML/TOML `apply` with dry-run and `doctor` diagnostics. This page gets you from a fresh checkout to your first applied config.
+netctl is an async Linux network CLI for links and addresses, with declarative YAML/TOML `apply` with dry-run and `doctor` diagnostics. This page gets you from a fresh checkout to your first applied config.
 
 ## Prerequisites
 
@@ -37,7 +37,7 @@ sudo netctl link set eth0 state up
 sudo netctl apply config/network-config.example.yaml
 ```
 
-`apply` reads YAML or TOML, backs up the prior state automatically, and supports diff/restore — see [Configuration](configuration.md) for the file format.
+`apply` reads YAML or TOML and sets link state, MTU and addresses. It does not take a backup, so run `netctl backup create <name>` first if you want one — see [Configuration](configuration.md) for the file format.
 
 ## Troubleshooting
 
