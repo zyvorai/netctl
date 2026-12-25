@@ -4,5 +4,5 @@
 pub mod address;
 pub mod link;
 
-pub use address::AddressOps;
+pub use address::{AddressEntry, AddressOps};
 pub use link::LinkOps;

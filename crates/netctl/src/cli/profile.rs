@@ -1,8 +1,10 @@
 // Copyright 2026 Zyvor AI Labs · https://zyvor.dev
 // SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
+use super::change::{carry_out, confirm, print_plan};
 use clap::{Args, Subcommand};
 use miette::{IntoDiagnostic, Result};
+use netctl_change::{plan, LinkSnapshot, Network, OnError, Target};
 use netctl_core::NetworkManager;
 use serde::{Deserialize, Serialize};
 use std::fs;
@@ -42,6 +44,14 @@ pub struct SaveArgs {
 pub struct LoadArgs {
     /// Profile name to load
     name: String,
+
+    /// Don't ask before removing addresses or bringing links down
+    #[arg(short, long)]
+    yes: bool,
+
+    /// Show what would change without changing anything
+    #[arg(long, short = 'n')]
+    dry_run: bool,
 }
 
 #[derive(Args)]
@@ -61,6 +71,9 @@ pub struct NetworkProfile {
     pub name: String,
     pub description: Option<String>,
     pub created_at: String,
+    /// False in files written by netctl 1.1.1 and earlier.
+    #[serde(default)]
+    pub addresses_recorded: bool,
     pub interfaces: Vec<InterfaceConfig>,
 }
 
@@ -71,6 +84,8 @@ pub struct InterfaceConfig {
     pub mtu: u32,
     pub mac_address: Option<String>,
     pub addresses: Vec<String>,
+    #[serde(default)]
+    pub dynamic_addresses: Vec<String>,
 }
 
 impl ProfileCommand {
@@ -88,16 +103,17 @@ impl ProfileCommand {
 impl SaveArgs {
     pub async fn execute(self) -> Result<()> {
         let mgr = NetworkManager::new().await?;
-        let links = mgr.list_links().await?;
+        let links = mgr.links().await?;
 
         let interfaces: Vec<InterfaceConfig> = links
             .into_iter()
             .map(|link| InterfaceConfig {
                 name: link.name,
-                state: format!("{:?}", link.state),
+                state: if link.up { "Up" } else { "Down" }.to_string(),
                 mtu: link.mtu,
-                mac_address: link.mac_address.map(|m| m.to_string()),
-                addresses: link.addresses.iter().map(|a| a.to_string()).collect(),
+                mac_address: link.mac,
+                addresses: link.addresses.iter().map(ToString::to_string).collect(),
+                dynamic_addresses: link.unmanaged.iter().map(ToString::to_string).collect(),
             })
             .collect();
 
@@ -105,6 +121,7 @@ impl SaveArgs {
             name: self.name.clone(),
             description: self.description,
             created_at: chrono::Utc::now().to_rfc3339(),
+            addresses_recorded: true,
             interfaces,
         };
 
@@ -135,36 +152,52 @@ impl LoadArgs {
             println!("Description: {}", desc);
         }
 
-        let mgr = NetworkManager::new().await?;
-
-        for iface in &profile.interfaces {
-            println!("\nConfiguring {}...", iface.name);
-
-            // Set state
-            match iface.state.to_lowercase().as_str() {
-                "up" => {
-                    mgr.set_link_up(&iface.name).await?;
-                    println!("  ✓ State: up");
-                }
-                "down" => {
-                    mgr.set_link_down(&iface.name).await?;
-                    println!("  ✓ State: down");
-                }
-                _ => {}
-            }
-
-            // Set MTU
-            mgr.set_mtu(&iface.name, iface.mtu).await?;
-            println!("  ✓ MTU: {}", iface.mtu);
-
-            // TODO: Set addresses
-            if !iface.addresses.is_empty() {
-                println!("  ⚠ Address configuration not yet implemented");
-                for addr in &iface.addresses {
-                    println!("    - {}", addr);
-                }
-            }
+        if !profile.addresses_recorded {
+            println!(
+                "⚠ This profile records no complete address list: listed addresses are \
+                 added, none are removed."
+            );
         }
+        let targets = profile
+            .interfaces
+            .iter()
+            .map(|i| {
+                let saved = LinkSnapshot::from_saved(
+                    &i.name,
+                    &i.state,
+                    i.mtu,
+                    i.mac_address.as_deref(),
+                    &i.addresses,
+                    &i.dynamic_addresses,
+                )
+                .map_err(|e| miette::miette!("{}: {e}. Nothing was changed", i.name))?;
+                Ok(Target::restore(&saved, profile.addresses_recorded))
+            })
+            .collect::<Result<Vec<_>>>()?;
+
+        let mgr = NetworkManager::new().await?;
+        let current = mgr.links().await?;
+        let plan = plan(&current, &targets);
+        print_plan(&plan);
+
+        if self.dry_run {
+            return Ok(());
+        }
+        if plan.is_disruptive() && !self.yes && !confirm("Load this profile?")? {
+            println!("Load cancelled");
+            return Ok(());
+        }
+
+        carry_out(
+            &mgr,
+            &current,
+            &plan,
+            &targets,
+            OnError::Continue,
+            "profile-load",
+            &format!("Before loading profile '{}'", profile.name),
+        )
+        .await?;
 
         println!("\n✓ Profile '{}' loaded successfully", profile.name);
         Ok(())

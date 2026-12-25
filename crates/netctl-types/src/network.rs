@@ -119,6 +119,10 @@ pub struct LinkInfo {
     pub mtu: u32,
     pub mac_address: Option<MacAddress>,
     pub addresses: Vec<IpNetwork>,
+    /// The subset of `addresses` that the kernel does not hold as permanent
+    /// (DHCP leases, SLAAC and temporary addresses).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub dynamic_addresses: Vec<IpNetwork>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

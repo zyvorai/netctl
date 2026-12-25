@@ -79,11 +79,17 @@ impl ExportArgs {
         let interfaces: Vec<InterfaceExport> = filtered_links
             .into_iter()
             .map(|link| InterfaceExport {
+                // Static addresses only: applying the export must not pin
+                // DHCP or SLAAC addresses.
+                addresses: netctl_change::LinkSnapshot::from(&link)
+                    .addresses
+                    .iter()
+                    .map(ToString::to_string)
+                    .collect(),
                 name: link.name,
                 state: format!("{:?}", link.state).to_lowercase(),
                 mtu: link.mtu,
                 mac_address: link.mac_address.map(|m| m.to_string()),
-                addresses: link.addresses.iter().map(|a| a.to_string()).collect(),
             })
             .collect();
 

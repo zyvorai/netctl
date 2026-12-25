@@ -23,10 +23,8 @@ function HomepageHeader() {
           </Heading>
           <p className="hero__subtitle">
             Async-first network configuration manager with a{' '}
-            <code>systemctl</code>-style interface. Integrates with
-            systemd-networkd, systemd-resolved, and systemd-hostnamed over
-            D-Bus, and uses netlink for link, address, and route
-            operations.
+            <code>systemctl</code>-style interface. Reads and changes links
+            and addresses over netlink.
           </p>
           <div className={styles.buttons}>
             <Link
@@ -60,13 +58,11 @@ function ProblemStatement() {
               <code>ip</code>/<code>nmcli</code> commands with no
               declarative story, or a heavyweight full network manager.
               netctl takes the <code>systemctl</code> shape people already
-              know and applies it to networking: link, address, route,
-              DNS, and hostname management, talking directly to
-              systemd-networkd/resolved/hostnamed over D-Bus and to the
+              know and applies it to links and addresses, talking to the
               kernel over netlink.
             </p>
             <p>
-              Declarative YAML/TOML apply, profiles, backup/restore, diff,
+              Declarative YAML/TOML apply with rollback, profiles, backup/restore, diff,
               and a <code>doctor</code> diagnostics command round out the
               day-2 story — JSON output, watch mode, a TUI, shell
               completions, and dry-run previews are all part of the same
@@ -90,8 +86,8 @@ function TrustBand() {
             </Heading>
             <p>
               Zyvor Production Licence, written in Rust. netctl
-              ships the full feature set — link/address/
-              route/DNS/hostname management, declarative apply, doctor
+              ships the full feature set — link and address
+              management, declarative apply with rollback, doctor
               diagnostics, TUI, and shell completions. Zyvor Enterprise
               operates it at fleet scale with SLA-backed
               support, alongside netevd and cloud-netconfig.
@@ -143,7 +139,7 @@ export default function Home(): ReactNode {
   return (
     <Layout
       title="netctl — network configuration CLI for Linux"
-      description="Async-first network configuration manager with a systemctl-style interface, for systemd-networkd/resolved/hostnamed and netlink.">
+      description="Async-first network configuration manager with a systemctl-style interface, for links and addresses over netlink.">
       <HomepageHeader />
       <main>
         <ProblemStatement />

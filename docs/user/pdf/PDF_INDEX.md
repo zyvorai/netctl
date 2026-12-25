@@ -1,6 +1,6 @@
 # netctl user PDFs
 
-Generated: 2026-08-29
+Generated: 2026-12-25
 
 Rebuild: `node scripts/user-docs/build-user-pdfs.mjs`
 

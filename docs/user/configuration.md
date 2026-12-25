@@ -12,9 +12,16 @@ The example file in the repo (`config/network-config.example.yaml`) is the start
 
 ## Safety around `apply`
 
-- `apply` supports a dry-run mode so you can preview the diff before it touches the running network state.
-- `apply` does not take a backup. Run `netctl backup create <name>` first. A restore brings back link state and MTU, not addresses.
+- `apply --dry-run` lists the changes without making them.
+- The whole file is checked first. An invalid value or a missing interface means nothing is changed.
+- Before changing anything, `apply` saves the affected interfaces as a history entry. `netctl history rollback <id>` puts their link state, MTU and static addresses back.
+- `apply` adds addresses and does not remove any. It stops at the first change that fails, reports what was and was not done, and exits non-zero.
+- Routes are not saved or restored, and nothing reverts by itself. Keep console access when changing the interface you are connected through.
 - Run `netctl doctor` to check the current state for problems before or after applying.
+
+## Backups and profiles
+
+`netctl backup restore <name>` and `netctl profile load <name>` make the saved interfaces match the file, including removing static addresses added since it was saved. Use `--dry-run` to see the changes first. Dynamic and link-local addresses are left alone. Files made by netctl 1.1.1 or earlier contain no addresses, so loading one restores link state and MTU only.
 
 ## Watching and scripting
 
@@ -22,8 +29,8 @@ netctl supports JSON output and a watch mode, plus shell completions — useful 
 
 ## Troubleshooting
 
-- **`apply` reports a conflict with systemd-networkd** — netctl integrates with systemd-networkd/resolved rather than owning the link exclusively; check for a competing `.network` file.
-- **Unsure what a config change will do** — use the dry-run preview first, and note the current addresses (`netctl show`) before you change them.
+- **A change is undone later** — netctl changes the running system only. A network service or DHCP client that manages the same interface can overwrite it, and nothing persists across a reboot.
+- **Unsure what a config change will do** — use the dry-run preview first.
 
 ## Next steps
 

@@ -1,6 +1,8 @@
 // Copyright 2026 Zyvor AI Labs · https://zyvor.dev
 // SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
+use async_trait::async_trait;
+use netctl_change::{LinkSnapshot, Network};
 use netctl_dbus::{
     services::{HostnamedOps, NetworkdOps, ResolvedOps},
     DbusClient,
@@ -75,6 +77,14 @@ impl NetworkManager {
         handle.add_address(index, network).await
     }
 
+    #[instrument(skip(self))]
+    pub async fn delete_address(&self, ifname: &str, network: IpNetwork) -> Result<()> {
+        info!(%ifname, %network, "deleting address");
+        let handle = self.netlink.cloneable_handle();
+        let index = handle.get_link_by_name(ifname).await?;
+        handle.delete_address(index, network).await
+    }
+
     // D-Bus operations - systemd-networkd
 
     #[instrument(skip(self))]
@@ -141,5 +151,32 @@ impl NetworkManager {
     pub async fn get_machine_id(&self) -> Result<String> {
         info!("getting machine ID");
         self.dbus.hostnamed().get_machine_id().await
+    }
+}
+
+#[async_trait]
+impl Network for NetworkManager {
+    async fn links(&self) -> Result<Vec<LinkSnapshot>> {
+        Ok(self.list_links().await?.iter().map(Into::into).collect())
+    }
+
+    async fn set_mtu(&self, ifname: &str, mtu: u32) -> Result<()> {
+        NetworkManager::set_mtu(self, ifname, mtu).await
+    }
+
+    async fn set_up(&self, ifname: &str, up: bool) -> Result<()> {
+        if up {
+            self.set_link_up(ifname).await
+        } else {
+            self.set_link_down(ifname).await
+        }
+    }
+
+    async fn add_address(&self, ifname: &str, network: IpNetwork) -> Result<()> {
+        NetworkManager::add_address(self, ifname, network).await
+    }
+
+    async fn delete_address(&self, ifname: &str, network: IpNetwork) -> Result<()> {
+        NetworkManager::delete_address(self, ifname, network).await
     }
 }

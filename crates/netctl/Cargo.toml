@@ -14,6 +14,7 @@ path = "src/main.rs"
 [dependencies]
 netctl-types.workspace = true
 netctl-core.workspace = true
+netctl-change.workspace = true
 tokio.workspace = true
 clap.workspace = true
 clap_complete.workspace = true
