@@ -2,6 +2,8 @@
 
 <img src="docs/assets/hero.svg" width="100%" alt="netctl: network configuration for Linux, one CLI. Links and addresses over netlink, written in Rust.">
 
+<p align="center"><b>Preview a network change, apply it, and keep a saved state to roll back to.</b></p>
+
 [![CI](https://github.com/zyvorai/netctl/actions/workflows/ci.yml/badge.svg)](https://github.com/zyvorai/netctl/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/zyvorai/netctl?label=release&color=0071e3)](https://github.com/zyvorai/netctl/releases)
 [![License: Zyvor Production Licence v2.0](https://img.shields.io/badge/license-Zyvor_Production_Licence_v2.0-0071e3)](LICENSE)
@@ -42,14 +44,50 @@ sudo netctl addr add eth0 192.168.1.100/24
 
 ## What you get
 
-| Feature | What it does |
-|---|---|
-| **Links and addresses** | `show` (with addresses), `link set` (state, MTU) and `addr add` over netlink. |
-| **Declarative apply** | `apply` a YAML or TOML file of interface state, MTU and addresses, with `--dry-run`; `validate` checks a file first. The current state is saved before anything changes. |
-| **Profiles, backups and history** | `profile`, `backup` and `history rollback` restore link state, MTU and static addresses; `diff` and `export` compare and save them. |
-| **Diagnostics** | `doctor`, and `test` for connectivity, DNS and ping. |
-| **Watching** | `tui`, `watch` and `stats`. |
-| **Scripting** | JSON output from `show` and `stats`, and shell completions. |
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**Links and addresses**<br>
+`show` (with addresses), `link set` (state, MTU) and `addr add` over netlink.
+
+</td>
+<td width="50%" valign="top">
+
+**Declarative apply**<br>
+`apply` a YAML or TOML file of interface state, MTU and addresses, with `--dry-run`; `validate` checks a file first. The current state is saved before anything changes.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+**Profiles, backups and history**<br>
+`profile`, `backup` and `history rollback` restore link state, MTU and static addresses; `diff` and `export` compare and save them.
+
+</td>
+<td width="50%" valign="top">
+
+**Diagnostics**<br>
+`doctor`, and `test` for connectivity, DNS and ping.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+**Watching**<br>
+`tui`, `watch` and `stats`.
+
+</td>
+<td width="50%" valign="top">
+
+**Scripting**<br>
+JSON output from `show` and `stats`, and shell completions.
+
+</td>
+</tr>
+</table>
 
 ## Undo and restore
 
@@ -62,31 +100,15 @@ sudo netctl history rollback <id> --dry-run
 sudo netctl history rollback <id>
 ```
 
-- `apply` adds addresses and does not remove any. It checks the whole file first and stops at the first change that fails.
-- A rollback, restore or profile load makes link state, MTU and static addresses match the saved state, so it **removes** static addresses added since. It adds before it removes, and carries on past failures without taking anything more from an interface that failed.
-- A command that does not finish exits non-zero, lists what was done, what failed and what still differs, and prints the rollback command.
-- `rollback` and `backup restore` ask first (`--yes` skips it); `profile load` asks when it would remove an address or bring a link down. All three take `--dry-run`.
-
-History is kept in `$HOME/.config/netctl/history`, so run the rollback as the same user, with the same `sudo` setup, as the change.
-
-## Limits today
-
-- **Routes are not saved or restored.** Removing an address or bringing a link down drops the routes through it, and a rollback does not bring them back. Keep console access when changing the interface you are connected through.
-- Nothing reverts by itself: if a change cuts you off, someone has to run the rollback on the host.
-- Dynamic (DHCP, SLAAC) and link-local addresses are left alone, and are not restored.
-- A restored address gets default attributes: no peer, label, scope or flags.
-- Backups and profiles made by netctl 1.1.1 or earlier contain no addresses. Loading one restores link state and MTU, and removes no address.
-- `link set` and `addr add` do not record history.
-- Changes are made to the running system and do not persist across a reboot.
-- There are no commands for routes, DNS settings or the hostname.
-- Setting a MAC address is not implemented.
+> [!WARNING]
+> **Routes are not saved or restored**, nothing reverts by itself, and changes do not persist across a reboot. Keep console access when changing the interface you are connected through. Read [all the limits](docs/undo-and-restore.md#limits-today) first.
 
 ## Documentation
 
 | Topic | Pages |
 |---|---|
 | Start | [Getting started](docs/user/getting-started.md) · [Install](docs/install.md) |
-| Use | [Configuration](docs/user/configuration.md) · [YAML sample](config/network-config.example.yaml) · [TOML sample](config/network-config.example.toml) |
+| Use | [Undo, restore and limits](docs/undo-and-restore.md) · [Configuration](docs/user/configuration.md) · [YAML sample](config/network-config.example.yaml) · [TOML sample](config/network-config.example.toml) |
 | Project | [Overview](docs/overview.md) · [Enterprise](docs/enterprise.md) · [Issues](https://github.com/zyvorai/netctl/issues) |
 
 netctl is source-available, maintained by **Susant Sahani** · [Zyvor AI Labs](https://zyvor.dev/?utm_source=github&utm_medium=netctl&utm_campaign=readme_footer)
