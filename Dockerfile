@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 # Multi-stage Dockerfile for static netctl binary
 
-FROM rust:1.75-alpine AS builder
+FROM rust:1.100-alpine AS builder
 
 RUN apk add --no-cache musl-dev pkgconfig dbus-dev linux-headers
 
