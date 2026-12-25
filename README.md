@@ -38,7 +38,7 @@ sudo netctl link set eth0 state up
 sudo netctl addr add eth0 192.168.1.100/24
 ```
 
-<a id="installation"></a>Release tarballs and static builds: [docs/install.md](docs/install.md).
+<a id="installation"></a>Release tarballs and static builds: [docs/install.md](docs/install.md). The latest release (1.1.1) is older than `main` and does not include the undo and restore behaviour described below; build from source to get it.
 
 ## What you get
 
