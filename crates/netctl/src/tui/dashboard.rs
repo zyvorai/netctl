@@ -31,7 +31,7 @@ impl Dashboard {
     }
 
     pub async fn render(&mut self, frame: &mut Frame<'_>) -> Result<()> {
-        let area = frame.size();
+        let area = frame.area();
 
         // Create main layout
         let chunks = Layout::default()
