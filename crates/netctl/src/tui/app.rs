@@ -126,7 +126,7 @@ impl App {
     }
 
     pub async fn render(&self, frame: &mut Frame<'_>) -> Result<()> {
-        let area = frame.size();
+        let area = frame.area();
 
         // Create main layout with optional stats bar
         let constraints = if self.show_stats_bar {
@@ -467,7 +467,7 @@ impl App {
     }
 
     fn render_help_overlay(&self, frame: &mut Frame) {
-        let area = frame.size();
+        let area = frame.area();
 
         // Center the help popup
         let popup_area = centered_rect(60, 70, area);
